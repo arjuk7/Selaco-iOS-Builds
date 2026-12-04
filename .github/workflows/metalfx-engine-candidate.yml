@@ -12,13 +12,13 @@ permissions:
 
 concurrency:
   group: selaco-experimental-engine
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref == 'refs/heads/fix/stance-corner' }}
 
 jobs:
   arm64-iphoneos-savegame-receiver:
     name: full-engine iOS v0.200 compatibility candidate
     if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/fix/stance-corner' || contains(github.event.head_commit.message, '[selaco-build38]')
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 120
     env:
       SELACO_IOS_AUDIO_CANDIDATE: "1"
