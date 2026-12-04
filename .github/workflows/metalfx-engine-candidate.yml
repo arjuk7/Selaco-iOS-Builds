@@ -36,6 +36,9 @@ jobs:
           sudo xcode-select -s "$selected/Contents/Developer"
           xcodebuild -version
 
+      - name: Verify the landscape gesture region
+        run: python3 tests/stance_geometry.py
+
       - name: Validate persistent engine fatal status
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror -I overlays/gzselaco-ios tests/engine_probe_status_test.cpp -o "${RUNNER_TEMP}/engine-probe-status-test"

@@ -115,7 +115,13 @@ static NSMutableDictionary* defaults(){NSMutableArray*b=[NSMutableArray new];for
 - (double)n:(NSString*)k fallback:(double)f low:(double)lo high:(double)hi {id o=_settings[k];double v=[o isKindOfClass:NSNumber.class]?[o doubleValue]:f;return std::isfinite(v)?fmax(lo,fmin(hi,v)):f;}
 - (CGRect)area{return UIEdgeInsetsInsetRect(self.bounds,self.safeAreaInsets);}
 - (CGRect)region:(NSString*)prefix {CGRect a=[self area];double x=[self n:[prefix stringByAppendingString:@"X"] fallback:0 low:0 high:.92],y=[self n:[prefix stringByAppendingString:@"Y"] fallback:0 low:0 high:.92],w=[self n:[prefix stringByAppendingString:@"W"] fallback:.43 low:.08 high:1],h=[self n:[prefix stringByAppendingString:@"H"] fallback:1 low:.08 high:1];return CGRectMake(a.origin.x+x*a.size.width,a.origin.y+y*a.size.height,fmin(w,1-x)*a.size.width,fmin(h,1-y)*a.size.height);}
-- (CGPoint)center:(int)i {CGRect a=[self area];return CGPointMake(a.origin.x+fmax(.04,fmin(.96,[_layout[i][@"x"] doubleValue]))*a.size.width,a.origin.y+fmax(.07,fmin(.9,[_layout[i][@"y"] doubleValue]))*a.size.height);}
+- (CGPoint)center:(int)i {CGRect a=[self area];CGPoint center=CGPointMake(a.origin.x+fmax(.04,fmin(.96,[_layout[i][@"x"] doubleValue]))*a.size.width,a.origin.y+fmax(.07,fmin(.9,[_layout[i][@"y"] doubleValue]))*a.size.height);
+ NSString *action=_layout[i][@"action"];
+ if(!_menu&&!(_editing&&_editMenu)&&([action isEqual:@"fire"]||[action isEqual:@"use"]||[action isEqual:@"use_reload"])){
+    center.x=MIN(center.x,CGRectGetMinX(StanceCorner(self.bounds))-8-[self radius:i]-4);
+ }
+ return center;
+}
 - (double)radius:(int)i{return fmax(22.,fmin(70.,[_layout[i][@"size"] doubleValue]*[self area].size.height/400./2.));}
 - (void)save{if(!_snapshot)[NSUserDefaults.standardUserDefaults setObject:_settings forKey:@"SelacoTouch.v2"];}
 - (void)reset{_editGesture.reset();[_touches removeAllObjects];_moveTouch=nil;_radial=0;_sector=-1;_alt.reset();_lookTap.reset();std::fill(std::begin(_held),std::end(_held),false);SelacoTouchReset();[self setNeedsDisplay];}
@@ -177,6 +183,7 @@ static NSMutableDictionary* defaults(){NSMutableArray*b=[NSMutableArray new];for
         if(swipe){
             d[@"used"]=@YES;
             BOOL crouched=SelacoTouchCrouched();
+            NSLog(@"SELACO_STANCE swipe=%d crouched=%d",swipe,crouched);
             if((swipe>0&&!crouched)||(swipe<0&&crouched))SelacoTouchPulse(SelacoIOS::FindTouchAction("crouch")->scanCode);
             else if(swipe<0){d[@"action"]=@"jump";d[@"hold"]=@YES;[self syncKeys];}
         }
@@ -189,7 +196,7 @@ static NSMutableDictionary* defaults(){NSMutableArray*b=[NSMutableArray new];for
  else if(role==-3||[d[@"action"] isEqual:@"fire"]){double gain=(_alt.latched||_held[0x101])?[self n:@"adsGain" fallback:1 low:.1 high:3]:1;if([d[@"action"] isEqual:@"fire"])gain*=[self n:@"fireGain" fallback:1 low:.1 high:3];SelacoTouchLook((p.x-last.x)*[self n:@"swipe" fallback:3 low:.25 high:12]*gain,(p.y-last.y)*[self n:@"swipeY" fallback:3 low:.25 high:12]*gain);}
  d[@"travel"]=@([d[@"travel"] doubleValue]+hypot(p.x-last.x,p.y-last.y));d[@"last"]=[NSValue valueWithCGPoint:p];}}
 - (void)touchesEnded:(NSSet<UITouch*>*)ts withEvent:(UIEvent*)event{(void)event;if(_editing){for(UITouch*t in ts)_editGesture.end((uintptr_t)(__bridge void*)t);return;}for(UITouch*t in ts){NSValue*k=[NSValue valueWithNonretainedObject:t];NSDictionary*d=_touches[k];if(!d)continue;int role=[d[@"role"] intValue];NSString*id=d[@"action"];CGPoint p=[t locationInView:self];
- if(role==-7){[_touches removeObjectForKey:k];continue;}
+ if(role==-7){if(!d[@"used"])[self touchesMoved:[NSSet setWithObject:t] withEvent:event];[_touches removeObjectForKey:k];continue;}
  if(role==-6){if(_menu&&[d[@"travel"] doubleValue]<12&&self.bounds.size.width>0&&self.bounds.size.height>0)SelacoTouchMenuTap(p.x/self.bounds.size.width,p.y/self.bounds.size.height);[_touches removeObjectForKey:k];continue;}
  if(!_editing){if(role==-3&&!_radial&&_lookTap.release(CACurrentMediaTime(),CACurrentMediaTime()-[d[@"start"] doubleValue],[d[@"travel"] doubleValue],p.x,p.y))_alt.latched=!_alt.latched;if([id isEqual:@"alt"])_alt.release(CACurrentMediaTime());if(role==-4){_moveTouch=nil;SelacoTouchMove(0,0);}if(_radial&&([id isEqual:@"wheel"]||role==-5)){NSArray*items=[self radialItems];int sector=SelacoIOS::RadialSector(p.x-_wheelCenter.x,p.y-_wheelCenter.y,32,[self radialRadius],(int)items.count);_radial=0;if(sector>=0)[self activate:items[sector]];}else if(role>=0&&[self button:p]==role){if([id isEqual:@"wheel"])SelacoTouchPulse(0x198);else if([@[@"gyro",@"settings",@"weapons",@"more"] containsObject:id])[self activate:id];}}
  [_touches removeObjectForKey:k];}[self syncKeys];}
