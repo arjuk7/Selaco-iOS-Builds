@@ -5,6 +5,8 @@
 #include "keydef.h"
 #include "c_bind.h"
 #include "v_video.h"
+#include "doomstat.h"
+#include "d_player.h"
 #include "i_touch_binding.h"
 #include <cstdio>
 #if defined(__ENVIRONMENT_IPHONE_OS_VERSION_MIN_REQUIRED__)
@@ -21,6 +23,7 @@ void SelacoTouchMenuTap(double x,double y){
 void SelacoTouchLook(double x,double y){if(!std::isfinite(x)||!std::isfinite(y))return;std::lock_guard<std::mutex> l(selacoTouch.mutex);if(!selacoTouch.menu){selacoTouch.x=std::max(-2048.,std::min(2048.,selacoTouch.x+x));selacoTouch.y=std::max(-2048.,std::min(2048.,selacoTouch.y+y));}}
 void SelacoTouchMove(double f,double s){std::lock_guard<std::mutex> l(selacoTouch.mutex);selacoTouch.forward=std::isfinite(f)?std::max(-1.,std::min(1.,f)):0;selacoTouch.side=std::isfinite(s)?std::max(-1.,std::min(1.,s)):0;}
 void SelacoTouchReset(){std::lock_guard<std::mutex> l(selacoTouch.mutex);selacoTouch.clear();}
+bool SelacoTouchCrouched(){std::lock_guard<std::mutex> l(selacoTouch.mutex);return selacoTouch.crouched;}
 bool SelacoTouchMenu(){std::lock_guard<std::mutex> l(selacoTouch.mutex);return selacoTouch.menu;}
 static int guiKey(int k){switch(k){case KEY_UPARROW:return GK_UP;case KEY_DOWNARROW:return GK_DOWN;case KEY_LEFTARROW:return GK_LEFT;case KEY_RIGHTARROW:return GK_RIGHT;case KEY_ENTER:return GK_RETURN;case KEY_ESCAPE:case 0x0f:case 0x3a:return 27;default:return 0;}}
 static void post(int k,bool down,bool menu){
@@ -49,6 +52,7 @@ void SelacoTouchDrain(){
  bool mode=sysCallbacks.WantGuiCapture&&sysCallbacks.WantGuiCapture();
  bool keys[512]{};std::vector<int> pulses;std::vector<SelacoMenuTap> taps;int x=0,y=0;
  {std::lock_guard<std::mutex> l(selacoTouch.mutex);
+  selacoTouch.crouched=!mode && players[consoleplayer].mo && players[consoleplayer].crouchfactor<.99;
   if(mode!=selacoTouch.menu){selacoTouch.clear();selacoTouch.menu=mode;}
   std::copy(std::begin(selacoTouch.keys),std::end(selacoTouch.keys),keys);pulses.swap(selacoTouch.pulses);taps.swap(selacoTouch.menuTaps);
   for(int k=0;k<512;k++){if(selacoTouch.pressed[k]&&!keys[k]&&pulses.size()<24)pulses.push_back(k);selacoTouch.pressed[k]=false;}

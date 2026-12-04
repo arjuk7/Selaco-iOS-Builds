@@ -4,7 +4,7 @@ name: Selaco v0.200 compatibility candidate
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, fix/stance-corner]
     paths: ['.github/workflows/metalfx-engine-candidate.yml']
 
 permissions:
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   arm64-iphoneos-savegame-receiver:
     name: full-engine iOS v0.200 compatibility candidate
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[selaco-build38]')
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/fix/stance-corner' || contains(github.event.head_commit.message, '[selaco-build38]')
     runs-on: macos-15
     timeout-minutes: 120
     env:
@@ -64,7 +64,7 @@ jobs:
             echo "workflow_run_attempt=${GITHUB_RUN_ATTEMPT}"
             echo "stable_bundle_identifier=am.arjunkl.selacoios.engineinit.m4"
             echo "stable_files_container=SelacoiOS Engine Init"
-            echo "bundle_version=0.9.7(38)"
+            echo "bundle_version=0.9.7(39)"
             echo "engine_content_version=4.15.1"
             echo "owned_support_device_path=Documents/Selaco/Engine/gzdoom.pk3"
             echo "private_assets_in_ci=false"

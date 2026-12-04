@@ -68,7 +68,7 @@ if os.environ.get("SELACO_IOS_AUDIO_CANDIDATE") == "1" or os.environ.get("SELACO
 if os.environ.get("SELACO_METALFX_EXPERIMENTAL_BUILD") == "1":
     text = text.replace('"27"', '"36"')
 if os.environ.get("SELACO_V0200_CANDIDATE") == "1":
-    text = text.replace('"36"', '"38"')
+    text = text.replace('"36"', '"39"')
 package_anchor = 'cp -R "${engine_init_app}" "${ipa_stage}/Payload/Selaco.app"\n'
 assert text.count(package_anchor) == 1
 text = text.replace(package_anchor, package_anchor + r'''if [[ "${SELACO_IOS_AUDIO_CANDIDATE:-0}" == 1 ]]; then
@@ -251,7 +251,7 @@ cat "${evidence_dir}/m4f-creg-section.txt"
 echo "stable_bundle_identifier=am.arjunkl.selacoios.engineinit.m4" >> "${evidence_dir}/probe-manifest.txt"
 echo "stable_files_container=SelacoiOS Engine Init" >> "${evidence_dir}/probe-manifest.txt"
 if [[ "${SELACO_V0200_CANDIDATE:-0}" == 1 ]]; then
-  echo "bundle_version=0.9.7(37)" >> "${evidence_dir}/probe-manifest.txt"
+  echo "bundle_version=0.9.7(39)" >> "${evidence_dir}/probe-manifest.txt"
 elif [[ "${SELACO_IOS_AUDIO_CANDIDATE:-0}" == 1 || "${SELACO_IOS_SAVES_CANDIDATE:-0}" == 1 ]]; then
   echo "bundle_version=0.9.3(23)" >> "${evidence_dir}/probe-manifest.txt"
 else
